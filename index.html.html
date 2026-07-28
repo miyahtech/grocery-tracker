@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Cart Ledger</title>
+<style>
+  :root {
+    --paper: #f7f3ea;
+    --paper-line: #d8cfb8;
+    --ink: #2b2620;
+    --ink-soft: #6f6656;
+    --stamp: #a13d2b;
+    --stamp-bg: #f3e2dc;
+    --deal: #2f5d3a;
+    --deal-bg: #e3ecdf;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: #e9e4d6;
+    font-family: 'Courier New', Courier, monospace;
+    color: var(--ink);
+    padding: 24px 12px 60px;
+  }
+  .receipt {
+    max-width: 480px;
+    margin: 0 auto;
+    background: var(--paper);
+    padding: 28px 24px 40px;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.15);
+    position: relative;
+  }
+  .receipt::before, .receipt::after {
+    content: "";
+    position: absolute;
+    left: 0; right: 0;
+    height: 12px;
+    background:
+      linear-gradient(135deg, var(--paper) 50%, transparent 50%) 0 0/14px 14px repeat-x,
+      linear-gradient(-135deg, var(--paper) 50%, transparent 50%) 0 0/14px 14px repeat-x;
+  }
+  .receipt::before { top: -11px; }
+  .receipt::after { bottom: -11px; transform: scaleY(-1); }
+  h1 {
+    text-align: center;
+    font-size: 20px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin: 0 0 2px;
+    font-weight: 700;
+  }
+  .sub {
+    text-align: center;
+    font-size: 11px;
+    color: var(--ink-soft);
+    margin: 0 0 18px;
+    letter-spacing: 1px;
+  }
+  .divider {
+    border: none;
+    border-top: 1px dashed var(--paper-line);
+    margin: 16px 0;
+  }
+  .add-form {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 4px;
+  }
+  .add-form input, .add-form select {
+    font-family: inherit;
+    font-size: 13px;
+    padding: 7px 8px;
+    border: 1px solid var(--paper-line);
+    background: #fff;
+    color: var(--ink);
+    border-radius: 2px;
+  }
+  .add-form .full { grid-column: 1 / -1; }
+  .add-btn {
+    grid-column: 1 / -1;
+    font-family: inherit;
+    font-size: 13px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    padding: 9px;
+    margin-top: 4px;
+    background: var(--ink);
+    color: var(--paper);
+    border: none;
+    border-radius: 2px;
+    cursor: pointer;
+  }
+  .add-btn:active { transform: scale(0.98); }
+  .category-block { margin-top: 18px; }
+  .category-title {
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--ink-soft);
+    margin-bottom: 6px;
+  }
+  .item-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    padding: 8px 0;
+    border-bottom: 1px dotted var(--paper-line);
+    font-size: 13px;
+    gap: 10px;
+  }
+  .item-name { font-weight: 700; }
+  .item-meta { color: var(--ink-soft); font-size: 11px; margin-top: 2px; }
+  .item-prices { text-align: right; white-space: nowrap; }
+  .price-target { color: var(--ink-soft); font-size: 11px; }
+  .price-current { font-size: 14px; font-weight: 700; }
+  .tag {
+    display: inline-block;
+    font-size: 10px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    padding: 2px 6px;
+    border-radius: 2px;
+    margin-top: 3px;
+  }
+  .tag-deal { background: var(--deal-bg); color: var(--deal); }
+  .tag-watch { background: var(--stamp-bg); color: var(--stamp); }
+  .del-btn {
+    background: none;
+    border: none;
+    color: var(--ink-soft);
+    font-family: inherit;
+    font-size: 15px;
+    cursor: pointer;
+    padding: 0 0 0 6px;
+    line-height: 1;
+  }
+  .empty {
+    text-align: center;
+    color: var(--ink-soft);
+    font-size: 12px;
+    padding: 20px 0;
+  }
+  .total-line {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    margin-top: 4px;
+  }
+  .footer-note {
+    text-align: center;
+    font-size: 10px;
+    color: var(--ink-soft);
+    margin-top: 22px;
+    letter-spacing: 1px;
+  }
+</style>
+</head>
+<body>
+<div class="receipt">
+  <h1>Cart Ledger</h1>
+  <p class="sub">grocery price + coupon tracker</p>
+  <hr class="divider">
+
+  <div class="add-form" id="addForm">
+    <input type="text" id="f-name" placeholder="Item (e.g. salmon fillet)" class="full">
+    <select id="f-category">
+      <option>Salmon</option>
+      <option>Ground meats</option>
+      <option>Juices</option>
+      <option>Rice products</option>
+      <option>Pasta</option>
+      <option>Canned goods</option>
+      <option>Butter</option>
+      <option>Other</option>
+    </select>
+    <input type="text" id="f-store" placeholder="Store (e.g. Kroger)">
+    <input type="number" step="0.01" id="f-target" placeholder="Target price $">
+    <input type="number" step="0.01" id="f-current" placeholder="Current price $">
+    <button class="add-btn" id="addBtn">Add item</button>
+  </div>
+
+  <hr class="divider">
+  <div id="list"></div>
+  <div class="footer-note">prices are logged manually — ask claude for a fresh deal check anytime</div>
+</div>
+
+<script>
+const STORAGE_KEY = 'items';
+let items = [];
+
+function uid() {
+  return 'i' + Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+}
+
+function loadItems() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    items = raw ? JSON.parse(raw) : [];
+  } catch (e) {
+    items = [];
+  }
+  render();
+}
+
+function saveItems() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+  } catch (e) {
+    console.error('save failed', e);
+  }
+}
+
+function fmt(n) {
+  return '$' + Number(n).toFixed(2);
+}
+
+function render() {
+  const list = document.getElementById('list');
+  if (!items.length) {
+    list.innerHTML = '<div class="empty">no items logged yet — add one above</div>';
+    return;
+  }
+  const byCategory = {};
+  items.forEach(it => {
+    if (!byCategory[it.category]) byCategory[it.category] = [];
+    byCategory[it.category].push(it);
+  });
+
+  let html = '';
+  Object.keys(byCategory).forEach(cat => {
+    html += '<div class="category-block"><div class="category-title">' + escapeHtml(cat) + '</div>';
+    byCategory[cat].forEach(it => {
+      const hasTarget = it.target !== null && it.target !== undefined && it.target !== '';
+      const hasCurrent = it.current !== null && it.current !== undefined && it.current !== '';
+      const isDeal = hasTarget && hasCurrent && Number(it.current) <= Number(it.target);
+      html += '<div class="item-row">';
+      html += '<div>';
+      html += '<div class="item-name">' + escapeHtml(it.name) + '</div>';
+      html += '<div class="item-meta">' + escapeHtml(it.store || 'any store') + '</div>';
+      if (hasTarget && hasCurrent) {
+        html += '<span class="tag ' + (isDeal ? 'tag-deal' : 'tag-watch') + '">' + (isDeal ? 'at target' : 'above target') + '</span>';
+      }
+      html += '</div>';
+      html += '<div class="item-prices">';
+      if (hasCurrent) html += '<div class="price-current">' + fmt(it.current) + '</div>';
+      if (hasTarget) html += '<div class="price-target">target ' + fmt(it.target) + '</div>';
+      html += '<button class="del-btn" data-id="' + it.id + '" aria-label="Remove item">&times;</button>';
+      html += '</div></div>';
+    });
+    html += '</div>';
+  });
+  list.innerHTML = html;
+
+  list.querySelectorAll('.del-btn').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      items = items.filter(it => it.id !== btn.dataset.id);
+      saveItems();
+      render();
+    });
+  });
+}
+
+function escapeHtml(s) {
+  const d = document.createElement('div');
+  d.textContent = s || '';
+  return d.innerHTML;
+}
+
+document.getElementById('addBtn').addEventListener('click', async () => {
+  const name = document.getElementById('f-name').value.trim();
+  if (!name) return;
+  const category = document.getElementById('f-category').value;
+  const store = document.getElementById('f-store').value.trim();
+  const targetVal = document.getElementById('f-target').value;
+  const currentVal = document.getElementById('f-current').value;
+
+  items.push({
+    id: uid(),
+    name,
+    category,
+    store,
+    target: targetVal === '' ? null : Number(targetVal),
+    current: currentVal === '' ? null : Number(currentVal)
+  });
+
+  document.getElementById('f-name').value = '';
+  document.getElementById('f-store').value = '';
+  document.getElementById('f-target').value = '';
+  document.getElementById('f-current').value = '';
+
+  saveItems();
+  render();
+});
+
+loadItems();
+</script>
+</body>
+</html>
