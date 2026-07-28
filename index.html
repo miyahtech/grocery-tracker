@@ -13,6 +13,8 @@
     --stamp-bg: #f3e2dc;
     --deal: #2f5d3a;
     --deal-bg: #e3ecdf;
+    --best: #1f5f8b;
+    --best-bg: #e1eef5;
   }
   * { box-sizing: border-box; }
   body {
@@ -23,7 +25,7 @@
     padding: 24px 12px 60px;
   }
   .receipt {
-    max-width: 480px;
+    max-width: 520px;
     margin: 0 auto;
     background: var(--paper);
     padding: 28px 24px 40px;
@@ -100,20 +102,23 @@
     color: var(--ink-soft);
     margin-bottom: 6px;
   }
-  .item-row {
+  .item-card {
+    padding: 10px 0;
+    border-bottom: 1px dotted var(--paper-line);
+  }
+  .item-top {
     display: flex;
     justify-content: space-between;
     align-items: flex-start;
-    padding: 8px 0;
-    border-bottom: 1px dotted var(--paper-line);
-    font-size: 13px;
     gap: 10px;
+    font-size: 13px;
   }
   .item-name { font-weight: 700; }
   .item-meta { color: var(--ink-soft); font-size: 11px; margin-top: 2px; }
-  .item-prices { text-align: right; white-space: nowrap; }
+  .item-right { text-align: right; white-space: nowrap; }
+  .best-price { font-size: 15px; font-weight: 700; color: var(--best); }
+  .best-store { font-size: 10px; color: var(--ink-soft); }
   .price-target { color: var(--ink-soft); font-size: 11px; }
-  .price-current { font-size: 14px; font-weight: 700; }
   .tag {
     display: inline-block;
     font-size: 10px;
@@ -135,17 +140,65 @@
     padding: 0 0 0 6px;
     line-height: 1;
   }
+  .store-list {
+    margin: 8px 0 0;
+    padding-left: 0;
+    list-style: none;
+  }
+  .store-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    padding: 3px 0 3px 4px;
+    border-left: 2px solid var(--paper-line);
+    margin-bottom: 2px;
+  }
+  .store-row.is-best {
+    border-left: 2px solid var(--best);
+    background: var(--best-bg);
+  }
+  .store-name { color: var(--ink); }
+  .store-price { font-weight: 700; }
+  .store-del {
+    background: none;
+    border: none;
+    color: var(--ink-soft);
+    font-size: 13px;
+    cursor: pointer;
+    padding: 0 0 0 8px;
+  }
+  .add-store-row {
+    display: grid;
+    grid-template-columns: 1fr 90px auto;
+    gap: 6px;
+    margin-top: 8px;
+  }
+  .add-store-row input, .add-store-row select {
+    font-family: inherit;
+    font-size: 12px;
+    padding: 5px 7px;
+    border: 1px solid var(--paper-line);
+    background: #fff;
+    border-radius: 2px;
+  }
+  .add-store-row button {
+    font-family: inherit;
+    font-size: 11px;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    padding: 5px 8px;
+    background: var(--best);
+    color: #fff;
+    border: none;
+    border-radius: 2px;
+    cursor: pointer;
+  }
   .empty {
     text-align: center;
     color: var(--ink-soft);
     font-size: 12px;
     padding: 20px 0;
-  }
-  .total-line {
-    display: flex;
-    justify-content: space-between;
-    font-size: 13px;
-    margin-top: 4px;
   }
   .footer-note {
     text-align: center;
@@ -159,7 +212,7 @@
 <body>
 <div class="receipt">
   <h1>Cart Ledger</h1>
-  <p class="sub">grocery price + coupon tracker</p>
+  <p class="sub">Grocery + Price Compare</p>
   <hr class="divider">
 
   <div class="add-form" id="addForm">
@@ -174,9 +227,7 @@
       <option>Butter</option>
       <option>Other</option>
     </select>
-    <input type="text" id="f-store" placeholder="Store (e.g. Kroger)">
     <input type="number" step="0.01" id="f-target" placeholder="Target price $">
-    <input type="number" step="0.01" id="f-current" placeholder="Current price $">
     <button class="add-btn" id="addBtn">Add item</button>
   </div>
 
@@ -215,6 +266,17 @@ function fmt(n) {
   return '$' + Number(n).toFixed(2);
 }
 
+function bestPrice(it) {
+  if (!it.prices || !it.prices.length) return null;
+  return it.prices.reduce((min, p) => (p.price < min.price ? p : min), it.prices[0]);
+}
+
+function escapeHtml(s) {
+  const d = document.createElement('div');
+  d.textContent = s || '';
+  return d.innerHTML;
+}
+
 function render() {
   const list = document.getElementById('list');
   if (!items.length) {
@@ -231,63 +293,112 @@ function render() {
   Object.keys(byCategory).forEach(cat => {
     html += '<div class="category-block"><div class="category-title">' + escapeHtml(cat) + '</div>';
     byCategory[cat].forEach(it => {
+      const best = bestPrice(it);
       const hasTarget = it.target !== null && it.target !== undefined && it.target !== '';
-      const hasCurrent = it.current !== null && it.current !== undefined && it.current !== '';
-      const isDeal = hasTarget && hasCurrent && Number(it.current) <= Number(it.target);
-      html += '<div class="item-row">';
+      const isDeal = hasTarget && best && Number(best.price) <= Number(it.target);
+
+      html += '<div class="item-card" data-item-id="' + it.id + '">';
+      html += '<div class="item-top">';
       html += '<div>';
       html += '<div class="item-name">' + escapeHtml(it.name) + '</div>';
-      html += '<div class="item-meta">' + escapeHtml(it.store || 'any store') + '</div>';
-      if (hasTarget && hasCurrent) {
+      if (hasTarget) html += '<div class="item-meta">target ' + fmt(it.target) + '</div>';
+      if (best) {
         html += '<span class="tag ' + (isDeal ? 'tag-deal' : 'tag-watch') + '">' + (isDeal ? 'at target' : 'above target') + '</span>';
       }
       html += '</div>';
-      html += '<div class="item-prices">';
-      if (hasCurrent) html += '<div class="price-current">' + fmt(it.current) + '</div>';
-      if (hasTarget) html += '<div class="price-target">target ' + fmt(it.target) + '</div>';
-      html += '<button class="del-btn" data-id="' + it.id + '" aria-label="Remove item">&times;</button>';
+      html += '<div class="item-right">';
+      if (best) {
+        html += '<div class="best-price">' + fmt(best.price) + '</div>';
+        html += '<div class="best-store">best @ ' + escapeHtml(best.store) + '</div>';
+      } else {
+        html += '<div class="best-store">no prices yet</div>';
+      }
+      html += '<button class="del-btn" data-del-item="' + it.id + '" aria-label="Remove item">&times;</button>';
       html += '</div></div>';
+
+      if (it.prices && it.prices.length) {
+        html += '<ul class="store-list">';
+        it.prices.forEach(p => {
+          const isBest = best && p.store === best.store && p.price === best.price;
+          html += '<li class="store-row' + (isBest ? ' is-best' : '') + '">';
+          html += '<span class="store-name">' + escapeHtml(p.store) + '</span>';
+          html += '<span><span class="store-price">' + fmt(p.price) + '</span>';
+          html += '<button class="store-del" data-del-price="' + it.id + '|' + p.id + '" aria-label="Remove price">&times;</button></span>';
+          html += '</li>';
+        });
+        html += '</ul>';
+      }
+
+      html += '<div class="add-store-row">';
+      html += '<select data-store-input="' + it.id + '">';
+      html += '<option value="Kroger">Kroger</option>';
+      html += '<option value="Aldi">Aldi</option>';
+      html += '<option value="Sam\'s Club">Sam\'s Club</option>';
+      html += '</select>';
+      html += '<input type="number" step="0.01" placeholder="Price $" data-price-input="' + it.id + '">';
+      html += '<button data-add-price="' + it.id + '">Add</button>';
+      html += '</div>';
+
+      html += '</div>';
     });
     html += '</div>';
   });
   list.innerHTML = html;
 
-  list.querySelectorAll('.del-btn').forEach(btn => {
-    btn.addEventListener('click', async () => {
-      items = items.filter(it => it.id !== btn.dataset.id);
+  list.querySelectorAll('[data-del-item]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      items = items.filter(it => it.id !== btn.dataset.delItem);
+      saveItems();
+      render();
+    });
+  });
+
+  list.querySelectorAll('[data-del-price]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const [itemId, priceId] = btn.dataset.delPrice.split('|');
+      const it = items.find(i => i.id === itemId);
+      if (it) {
+        it.prices = it.prices.filter(p => p.id !== priceId);
+        saveItems();
+        render();
+      }
+    });
+  });
+
+  list.querySelectorAll('[data-add-price]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const itemId = btn.dataset.addPrice;
+      const storeInput = list.querySelector('[data-store-input="' + itemId + '"]');
+      const priceInput = list.querySelector('[data-price-input="' + itemId + '"]');
+      const store = storeInput.value.trim();
+      const price = priceInput.value;
+      if (!store || price === '') return;
+      const it = items.find(i => i.id === itemId);
+      if (!it) return;
+      if (!it.prices) it.prices = [];
+      it.prices.push({ id: uid(), store, price: Number(price) });
       saveItems();
       render();
     });
   });
 }
 
-function escapeHtml(s) {
-  const d = document.createElement('div');
-  d.textContent = s || '';
-  return d.innerHTML;
-}
-
-document.getElementById('addBtn').addEventListener('click', async () => {
+document.getElementById('addBtn').addEventListener('click', () => {
   const name = document.getElementById('f-name').value.trim();
   if (!name) return;
   const category = document.getElementById('f-category').value;
-  const store = document.getElementById('f-store').value.trim();
   const targetVal = document.getElementById('f-target').value;
-  const currentVal = document.getElementById('f-current').value;
 
   items.push({
     id: uid(),
     name,
     category,
-    store,
     target: targetVal === '' ? null : Number(targetVal),
-    current: currentVal === '' ? null : Number(currentVal)
+    prices: []
   });
 
   document.getElementById('f-name').value = '';
-  document.getElementById('f-store').value = '';
   document.getElementById('f-target').value = '';
-  document.getElementById('f-current').value = '';
 
   saveItems();
   render();
